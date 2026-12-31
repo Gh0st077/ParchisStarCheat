@@ -1,0 +1,36 @@
+name: Build ParchisCheat.dylib
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compilar .dylib (arm64 iOS)
+        run: |
+          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
+          xcrun --sdk iphoneos clang++ -x objective-c++ Cheat.mm \
+            -arch arm64 -miphoneos-version-min=12.0 \
+            -isysroot "$SDK" \
+            -fobjc-arc -O2 -w \
+            -framework UIKit -framework Foundation -framework CoreGraphics \
+            -dynamiclib -install_name @loader_path/ParchisCheat.dylib \
+            -Wl,-undefined,dynamic_lookup \
+            -o ParchisCheat.dylib
+          lipo -info ParchisCheat.dylib
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ParchisCheat-dylib
+          path: ParchisCheat.dylib
+
+      - name: Release (tag opcional)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ParchisCheat.dylib
